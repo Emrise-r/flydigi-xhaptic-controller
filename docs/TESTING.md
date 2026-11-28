@@ -6,7 +6,7 @@ is covered by the unit tests: run `test.cmd` (see [DEVELOPMENT.md](DEVELOPMENT.m
 manual case can be checked from the tray menu status lines and `data\guard.log` (tray › *View log*).
 
 **Test setup:** Flydigi APEX 6 Pro *Phantom Blade Zero* edition with its charging dock, xHaptics Engine
-5.0.2.4, 5.0.2.6 and 5.0.2.8, Windows 11. Tip: set *Real-time audio auto sleep* to 20 s in Space Station to test the sleep
+5.0.2.4, 5.0.2.6, 5.0.2.8 and 5.0.2.12, Windows 11. Tip: set *Real-time audio auto sleep* to 20 s in Space Station to test the sleep
 cases quickly (the allowed range is 5–1800 s, default 900), and put it back afterwards.
 
 Start the guard **from Explorer**, and close the Space Station page before each test: while that page
@@ -29,7 +29,7 @@ is open it holds the controller and X-Haptics is paused.
 
 | # | Steps | Expected |
 |---|---|---|
-| 2.1 | Change the Windows default output device | `default output changed`, then about 2 s later `RE-ARMED … default output device changed`, or, with engine 5.0.2.4 while audio plays, `skip re-arm (default output device changed): the engine already follows the new device` |
+| 2.1 | Change the Windows default output device while audio plays | `default output changed`; no re-arm, haptics keep following the audio (the engine follows the new device) |
 | 2.2 | Open the Space Station mapping page | `engine idle while Space Station page is attached -> not interfering`; no re-arm loop |
 | 2.2b | Start a game with native haptics support (*Phantom Blade Zero*), then exit it | `native haptics game running: Phantom Blade Zero`, `engine idle while Phantom Blade Zero runs (native haptics …) -> not interfering`, `Source: idle: Phantom Blade Zero drives the haptics itself`; no re-arm. After exiting, the engine is back on global by itself |
 | 2.3 | Re-arm once (tray) with the page open | Balloon *The Space Station page is holding the controller…* |
@@ -67,7 +67,7 @@ Wait about 10 s per step (state must last `controllerNotifyDelaySec`, plus the e
 | 5.2 | Turn the controller off | *Controller disconnected (… taken off the cable/dock). Press Home to reconnect.* | `connected -> disconnected` |
 | 5.3 | Put it on the dock / cable while off | may come up by itself after ~4 s → *Controller connected…* | `disconnected -> asleep` or `-> connected` |
 | 5.4 | Take it off the dock while on | *Controller disconnected…* (the engine needs ~9 s to notice) | `-> disconnected` |
-| 5.5 | Press Home | *Controller connected. Press any controller button to wake haptics.* | `disconnected -> asleep`, `skip re-arm (controller connected): the engine already recovered on its own` |
+| 5.5 | Press Home | *Controller connected. Press any controller button to wake haptics.* | `disconnected -> asleep`; no re-arm (the engine restarts by itself) |
 | 5.6 | Press a button | none | `asleep -> connected` |
 | 5.7 | Leave it untouched past the auto-sleep time | *Haptics asleep…* | `connected -> asleep` |
 | 5.8 | Start the PC/guard with the controller off | *Controller not connected. Turn it on (Home)…* | `start -> disconnected` |
@@ -125,6 +125,12 @@ Measured with the guard closed:
   error and `hid.owner` still `engine`; a re-arm runs for a few seconds and drops back to Idle. When the
   game exits the engine returns to global by itself. Left alone ~20 min it did not stop on its own (its
   *auto sleep* only closes the grip gate).
+- Engine 5.0.2.12, measured with the guard closed: it restarts by itself ~2 s after the controller
+  reconnects, follows a change of the default playback device without a gap, switches to an enabled game
+  profile when the game starts and back to Mix when it exits. It still does **not** recover after an
+  exclusive-mode player (`0x88890004`, stays Idle) or after the Space Station page let go of the controller
+  (stays Idle with `session.lastError.code = xhaptics.session.owner-conflict`, now an object, until a
+  re-arm or a controller reconnect). It restores the controller's motor mapping (`0x53`) whenever it stops.
 
 PID reuse: Windows keeps a process's parent PID after the parent exits and later gives that PID to a new
 process. Chrome, started at sign-in by a launcher that had exited, showed up as a "child" of BH3 and the
@@ -154,6 +160,7 @@ Found on earlier engines; the guard is still built around them:
 | v1.0.7 (battery byte decoding) | clean | [4/70](https://www.virustotal.com/gui/file/b26317c1e044782f28e684cd83bdf22e44df55932c1f2338fa26cc605f685f05): APEX, Bkav, Elastic, Trapmine (generic ML); major engines clean |
 | v1.0.8 (own icon, switch follows the engine) | clean | [4/68](https://www.virustotal.com/gui/file/e60e931fdcad12901b2e623c1bdaad3bf47b25b62702bf14e5a38c122bff64a4): APEX, Elastic, MaxSecure, Trapmine (generic ML); major engines clean |
 | v1.0.9 (native haptics games) | clean | [3/70](https://www.virustotal.com/gui/file/7f2ece2aa144168140b887b1221ffd5ee667ae6df47c17ca21b66fceebabe61b): APEX, MaxSecure, Trapmine (generic ML); major engines clean |
+| v1.0.10 (engine 5.0.2.12, fewer re-arm rules) | clean (local scan) | [3/68](https://www.virustotal.com/gui/file/c2d030d2d76291119aef43d9b9b65ae8e90f1ea9588935ae23e4ce660bb40b33): APEX, Bkav, and Microsoft `Trojan:Win32/Wacatac.B!ml` (cloud ML, reported as a false positive, submission 2b75901b); other major engines clean |
 
 No engine names a malware family; the hits are generic ML/heuristic verdicts typical for small unsigned
 tools that register global hotkeys and enumerate processes.
