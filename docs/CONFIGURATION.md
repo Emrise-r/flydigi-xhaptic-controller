@@ -70,8 +70,6 @@ restores it and keeps the old file as `data\config.backup.json`.
 | Key | Default | Meaning |
 |---|---|---|
 | `pollMs` | 1000 | status poll interval |
-| `reconnectDelaySec` | 4 | re-arm this long after the controller connects (skipped if the engine already recovered) |
-| `deviceChangeDelaySec` | 2 | re-arm this long after the default output device changes |
 | `brokenPersistSec` | 4 | how long "stopped/error" must last before a re-arm |
 | `rearmGraceSec` | 10 | ignore "stopped" this long after any re-arm or source switch |
 | `stallSec`, `stallAudioSec` | 5, 3 | capture frozen this long while audio plays this long |

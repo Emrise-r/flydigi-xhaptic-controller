@@ -24,8 +24,6 @@ namespace FlydigiHapticsGuard
         public static string Browser = "";                 // empty = Chrome app window if installed, else default browser
         // watchdog
         public static int PollMs = 1000;
-        public static int ReconnectKickDelaySec = 4;       // after controller connects
-        public static int DeviceChangeKickDelaySec = 2;    // after default output changes
         public static int BrokenPersistSec = 4;            // engine reports stopped/error this long
         public static int RearmGraceSec = 10;              // ignore "stopped" this long after any re-arm
         public static int StallSec = 5;                    // capture counter frozen this long...
@@ -68,8 +66,6 @@ namespace FlydigiHapticsGuard
   },
   ""watchdog"": {
     ""pollMs"": 1000,
-    ""reconnectDelaySec"": 4,
-    ""deviceChangeDelaySec"": 2,
     ""brokenPersistSec"": 4,
     ""rearmGraceSec"": 10,
     ""stallSec"": 5,
@@ -141,8 +137,6 @@ namespace FlydigiHapticsGuard
                 Browser = Environment.ExpandEnvironmentVariables(S(root, "ui.browser", Browser));
 
                 PollMs = I(root, "watchdog.pollMs", PollMs);
-                ReconnectKickDelaySec = I(root, "watchdog.reconnectDelaySec", ReconnectKickDelaySec);
-                DeviceChangeKickDelaySec = I(root, "watchdog.deviceChangeDelaySec", DeviceChangeKickDelaySec);
                 BrokenPersistSec = I(root, "watchdog.brokenPersistSec", BrokenPersistSec);
                 RearmGraceSec = I(root, "watchdog.rearmGraceSec", RearmGraceSec);
                 StallSec = I(root, "watchdog.stallSec", StallSec);

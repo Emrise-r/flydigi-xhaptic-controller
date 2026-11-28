@@ -131,16 +131,40 @@ namespace FlydigiHapticsGuard.Tests
             Sandbox.Clean();
             Assert.Equal(0, SourceOverrides.Load().Count, "no file");
 
-            SourceOverrides.Save(new Dictionary<string, bool> { { "bh3", true }, { "chrome", false } });
+            SourceOverrides.Save(new Dictionary<string, SourceOverride>
+            {
+                { "bh3", new SourceOverride { Original = true, Set = false } },
+                { "chrome", new SourceOverride { Original = false, Set = true } },
+            });
             var loaded = SourceOverrides.Load();
             Assert.Equal(2, loaded.Count);
-            Assert.True(loaded["bh3"], "bh3");
-            Assert.False(loaded["chrome"], "chrome");
+            Assert.True(loaded["bh3"].Original, "bh3 original");
+            Assert.Equal((bool?)false, loaded["bh3"].Set, "bh3 set");
+            Assert.Equal((bool?)true, loaded["chrome"].Set, "chrome set");
 
             File.WriteAllLines(Path.Combine(AppPaths.DataDir, "sources.txt"), new[] { "junk", "=true", " game = true " });
             loaded = SourceOverrides.Load();
             Assert.Equal(1, loaded.Count, "only the valid line");
-            Assert.True(loaded["game"], "trimmed key");
+            Assert.True(loaded["game"].Original, "trimmed key, pre-1.0.10 line");
+            Assert.Null(loaded["game"].Set, "pre-1.0.10 line has no set flag");
+        }
+
+        [Test]
+        static void Source_overrides_respect_changes_made_outside_the_guard()
+        {
+            var selected = new SourceOverride { Original = false, Set = true };   // the guard turned it on as the source
+            Assert.Equal((bool?)false, selected.RestoreTo(true), "back off when the app exits");
+            Assert.Null(selected.RestoreTo(false), "already off");
+
+            var switchedOff = new SourceOverride { Original = true, Set = false };  // the guard turned it off for another source
+            Assert.Equal((bool?)true, switchedOff.RestoreTo(false), "back on");
+            Assert.Null(switchedOff.RestoreTo(true), "turned on again in Space Station: already what it was");
+
+            var userChanged = new SourceOverride { Original = true, Set = true };  // guard left it on, user turned it off since
+            Assert.Null(userChanged.RestoreTo(false), "the user's choice is kept");
+
+            var legacy = new SourceOverride { Original = false };
+            Assert.Equal((bool?)false, legacy.RestoreTo(true), "pre-1.0.10 entry: restored as before");
         }
 
         [Test]

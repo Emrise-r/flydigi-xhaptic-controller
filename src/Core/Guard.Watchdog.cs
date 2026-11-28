@@ -25,15 +25,13 @@ namespace FlydigiHapticsGuard
             // (skipped while the controller is asleep: nothing would vibrate anyway)
             if ((followParentScope != null || !ControllerAsleep) && FollowChildAudio(p.Now, p.St)) return;
 
-            ScheduleOnReconnect(p);                  // 1) re-armed later by RunScheduledKick
-            ScheduleOnDeviceChange(p);               // 2)
-            p.Broken = EngineBroken(p);              // 3)
-            if (WaitForExclusivePlayer(p)) return;   // 3b)
+            LogDeviceChange(p);
+            p.Broken = EngineBroken(p);              // 1)
+            if (WaitForExclusivePlayer(p)) return;   // 1b)
             LogIdleHold(p);
 
             // every rule runs on every poll so its counters stay current; the first reason wins
             string stopped = EngineStopped(p), frozen = CaptureFrozen(p), deaf = EngineDeaf(p), orphaned = CaptureOrphaned(p);
-            if (RunScheduledKick(p)) return;
 
             string reason = stopped ?? frozen ?? deaf ?? orphaned;
             if (reason != null)
@@ -76,40 +74,9 @@ namespace FlydigiHapticsGuard
         void StartMonitoring(Poll p)
         {
             var st = p.St;
-            initialised = true; hidConnected = st.HidConnected; defaultDeviceId = p.DeviceId; lastSeq = st.FrameSeq;
+            initialised = true; defaultDeviceId = p.DeviceId; lastSeq = st.FrameSeq;
             Log.Write(string.Format("monitoring: engine={0} hid={1} session={2} scope={3} capture={4} output={5}",
                                     engine.Version, st.HidConnected, st.SessionState, st.Scope, st.CaptureRunning, st.OutputRunning));
-        }
-
-        // A re-arm scheduled by rule 1 or 2 is due. Returns true when it re-armed.
-        internal bool RunScheduledKick(Poll p)
-        {
-            if (!pendingKickAt.HasValue || p.Now < pendingKickAt.Value) return false;
-            if (p.Now < nextKickAllowed)
-            {
-                // still in the back-off of the previous re-arm (Kick would drop it): keep it scheduled
-                pendingKickAt = nextKickAllowed;
-                Log.Write("re-arm (" + pendingReason + ") postponed to " + nextKickAllowed.ToString("HH:mm:ss") + ": back-off after the previous re-arm");
-                return false;
-            }
-            string reason = pendingReason;
-            pendingKickAt = null;
-            var st = p.St;
-            bool healthy = st.Running && st.CaptureRunning && st.OutputRunning && !st.HasError && st.HidOpened;
-            if (!st.HidConnected) Log.Write("skip re-arm (" + reason + "): controller not connected");
-            else if (p.Idle && p.WebAttached) Log.Write("skip re-arm (" + reason + "): Space Station page is holding the controller");
-            else if (p.Idle && p.NativeGame != null) Log.Write("skip re-arm (" + reason + "): " + p.NativeGame + " drives the haptics itself");
-            else if (healthy && reason == ReasonReconnect) Log.Write("skip re-arm (" + reason + "): the engine already recovered on its own");
-            else if (reason == ReasonDeviceChanged && EngineFollowsDevice(p)) Log.Write("skip re-arm (" + reason + "): the engine already follows the new device");
-            else { Kick(reason, false); return true; }
-            return false;
-        }
-
-        internal void Schedule(DateTime at, string reason)
-        {
-            if (pendingKickAt.HasValue && pendingKickAt.Value > at) return;
-            pendingKickAt = at; pendingReason = reason;
-            Log.Write("scheduled re-arm at " + at.ToString("HH:mm:ss") + ": " + reason);
         }
 
         void Kick(string reason, bool manual) { Kick(reason, manual, true); }
@@ -150,7 +117,7 @@ namespace FlydigiHapticsGuard
                 if (!manual) backoffIndex++;
                 nextKickAllowed = DateTime.Now.AddSeconds(wait);
                 ResetAfterSourceChange();
-                audioSecondsWhileStalled = 0; seqChangedAt = DateTime.Now; pendingKickAt = null; healthySince = DateTime.Now;
+                audioSecondsWhileStalled = 0; seqChangedAt = DateTime.Now; healthySince = DateTime.Now;
                 if (manual) { lastKickWasIdle = false; idleBounces = 0; loggedIdleHold = false; }
 
                 LastAction = "Re-armed " + DateTime.Now.ToString("HH:mm:ss") + (manual ? "" : " (auto)");

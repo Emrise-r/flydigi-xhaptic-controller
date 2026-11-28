@@ -77,7 +77,7 @@ namespace FlydigiHapticsGuard
 
         // ---- the engine's game list
 
-        class GameInfo { public string Id, Name, Process; }
+        internal class GameInfo { public string Id, Name, Process; }
 
         List<XHapticsGame> cachedGames; DateTime cachedGamesStamp;
         readonly object gamesGate = new object();
@@ -123,10 +123,13 @@ namespace FlydigiHapticsGuard
             return MatchGames(LoadGames(allowApi), RunningProcessNames(), applyExclude);
         }
 
-        static List<GameInfo> MatchGames(List<XHapticsGame> games, HashSet<string> processNames, bool applyExclude)
+        // Games with native haptics support are left out: the engine captures no audio for them, so they are
+        // not audio sources (and the guard never switches their profile).
+        internal static List<GameInfo> MatchGames(List<XHapticsGame> games, HashSet<string> processNames, bool applyExclude)
         {
             if (games == null) return new List<GameInfo>();
             return games
+                .Where(g => !g.NativeOnly)
                 .Select(g => new { Game = g, Process = g.ProcessNames.FirstOrDefault(n => processNames.Contains(n)) })
                 .Where(m => m.Process != null && !(applyExclude && Settings.IsExcluded(m.Process)))
                 .Select(m => new GameInfo { Id = m.Game.Id, Name = m.Game.Name ?? m.Process, Process = m.Process })
@@ -314,10 +317,18 @@ namespace FlydigiHapticsGuard
             if (games.Any(g => originals.ContainsKey(g.Id))) return;
 
             var configs = engine.Configs();
+            var kept = new List<string>();
             foreach (var kv in originals)
-                if (configs.Has(kv.Key) && configs.IsEnabled(kv.Key) != kv.Value) engine.SetEnabled(configs, kv.Key, kv.Value);
-            SourceOverrides.Save(new Dictionary<string, bool>());
-            Log.Write("audio source overrides restored (" + string.Join(",", originals.Keys) + ")");
+            {
+                if (!configs.Has(kv.Key)) continue;
+                bool current = configs.IsEnabled(kv.Key);
+                bool? restore = kv.Value.RestoreTo(current);
+                if (restore.HasValue) engine.SetEnabled(configs, kv.Key, restore.Value);
+                else if (kv.Value.Set.HasValue && current != kv.Value.Set.Value) kept.Add(kv.Key);
+            }
+            SourceOverrides.Save(new Dictionary<string, SourceOverride>());
+            Log.Write("audio source overrides restored (" + string.Join(",", originals.Keys) + ")" +
+                      (kept.Count > 0 ? "; kept as changed in Space Station: " + string.Join(",", kept) : ""));
         }
     }
 }

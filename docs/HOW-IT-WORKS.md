@@ -44,19 +44,22 @@ use v1.0.5 with older engines.
 
 X-Haptics is re-armed when:
 
-- the controller (re)connects, unless the engine already recovered by itself;
-- the Windows default playback device changes, unless the engine already follows the new device (it
-  usually does: while audio plays the guard sees the engine hear it and skips the re-arm);
 - the engine reports that capture or output stopped, or an error (for example after a player released
   WASAPI exclusive mode);
 - audio is playing but the engine's system capture is frozen or only hears silence;
 - a per-app capture is still bound to a process that has exited.
 
+A controller reconnect or a new default playback device is not a reason by itself: engine 5.0.2.4+
+recovers from both on its own (the guard only logs the device change), and if it does not, the rules
+above see the result.
+
 It never fights the Space Station page: while that page is open and holds the controller, the engine
 pauses X-Haptics on purpose (session Idle, status WebSocket connected) and the guard leaves it alone.
 The same goes for games that drive the controller's haptics themselves (native support, e.g. *Phantom
 Blade Zero*): the engine's game list marks them native-only and the engine stays Idle while one runs, so
-the guard does not re-arm then. Re-arms that the engine undoes straight away are retried at most
+the guard does not re-arm then, even when the engine reports `target controller realtime mode configuration
+failed` (the game owns the controller's realtime output). Such games are not audio sources either: *Next
+source* skips them and never switches their profile. Re-arms that the engine undoes straight away are retried at most
 `maxIdleBounces` times.
 
 Audio-level checks and child-process scanning are skipped while the controller is not connected or its
@@ -82,8 +85,6 @@ default playback device by opening a shared stream (never started) and closing i
 
 | Event | Waits before re-arming |
 |---|---|
-| Controller connected | 4 s (`reconnectDelaySec`) |
-| Default output device changed | 2 s (`deviceChangeDelaySec`) |
 | Engine reports stopped / error | 4 s (`brokenPersistSec`) |
 | Audio playing but capture frozen | 5 s (`stallSec`) |
 | Any re-arm or source switch | nothing is judged for 10 s (`rearmGraceSec`) |
@@ -112,7 +113,12 @@ running and the whole mix when none is. The switch-source hotkey therefore:
    sits on Mix.
 
 Targets are registered, running, non-excluded apps/games. The original `enabled` flags are saved in
-`data\sources.txt` and restored once those processes have all exited. An excluded profile is never a
+`data\sources.txt` (with the flag the guard set) and restored once those processes have all exited; a
+profile switched in Space Station in the meantime keeps that choice.
+
+An **enabled** profile is also what makes the engine switch to an app by itself when it starts. Apps that
+the *Audio sources* menu registers start disabled, so they are only picked by the switch-source hotkey;
+turn a game's profile on in Space Station to have it picked up automatically. An excluded profile is never a
 target but is still switched off.
 
 The *Audio sources* menu lists processes with an audio session on any playback device (what the Windows

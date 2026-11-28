@@ -21,11 +21,8 @@ namespace FlydigiHapticsGuard
             public bool Idle;            // session Idle, or capture and output both stopped
             public bool Awake;           // controller connected and haptics not asleep: audio levels mean something
             public double SinceKick;     // seconds since the last re-arm or source switch
-            public bool Broken;          // rule 3, set by EngineBroken()
+            public bool Broken;          // rule 1, set by EngineBroken()
         }
-
-        // reasons of the re-arms that rules 1 and 2 schedule
-        internal const string ReasonReconnect = "controller connected", ReasonDeviceChanged = "default output device changed";
 
         // set while the default output device is held by an exclusive-mode / ASIO player
         bool exclusiveHold;
@@ -36,26 +33,21 @@ namespace FlydigiHapticsGuard
         volatile string nativeGame;
         DateTime nextNativeCheck = DateTime.MinValue;
 
-        // 1) controller (re)connected -> re-arm after reconnectDelaySec, unless the engine recovers by itself
-        void ScheduleOnReconnect(Poll p)
-        {
-            if (p.St.HidConnected && !hidConnected) Schedule(p.Now.AddSeconds(Settings.ReconnectKickDelaySec), ReasonReconnect);
-            hidConnected = p.St.HidConnected;
-        }
-
-        // 2) Windows default playback device changed
-        void ScheduleOnDeviceChange(Poll p)
+        // A controller reconnect or a new default playback device needs no rule: engine 5.0.2.4+ recovers from
+        // both by itself, and if it does not, rules 1 and 3 catch the result. The device change is only logged.
+        void LogDeviceChange(Poll p)
         {
             if (!p.HaveDevice || p.DeviceId == defaultDeviceId) return;
             Log.Write("default output changed: " + defaultDeviceId + " -> " + p.DeviceId);
             defaultDeviceId = p.DeviceId;
-            Schedule(p.Now.AddSeconds(Settings.DeviceChangeKickDelaySec), ReasonDeviceChanged);
         }
 
-        // 3) the engine says the pipeline is down or errored; brokenSince tracks for how long.
+        // 1) the engine says the pipeline is down or errored; brokenSince tracks for how long.
         // An Idle session without errors is also what the engine shows while the Space Station page holds the
         // controller lease (mapping, firmware, screen upload), so Idle only counts as broken when no web client
-        // is attached and earlier re-arms did not bounce straight back to Idle.
+        // is attached and earlier re-arms did not bounce straight back to Idle. While a native haptics game runs
+        // it owns the controller's realtime output, so the engine's "realtime mode configuration failed" error
+        // is expected then too.
         internal bool EngineBroken(Poll p)
         {
             var st = p.St;
@@ -63,15 +55,16 @@ namespace FlydigiHapticsGuard
             if (lastKickWasIdle && p.SinceKick > 15) lastKickWasIdle = false;
             if (lastKickWasIdle && p.SinceKick >= 4 && p.Idle) { idleBounces++; lastKickWasIdle = false; }
 
-            bool idleOnPurpose = p.Idle && (p.WebAttached || p.NativeGame != null || idleBounces >= Settings.MaxIdleBounces);
-            bool broken = st.HidConnected && !st.HidPaused && !st.PausedSession &&
+            bool nativeHold = p.Idle && p.NativeGame != null;
+            bool idleOnPurpose = p.Idle && (p.WebAttached || nativeHold || idleBounces >= Settings.MaxIdleBounces);
+            bool broken = st.HidConnected && !st.HidPaused && !st.PausedSession && !nativeHold &&
                           (st.HasError || ((!st.CaptureRunning || !st.OutputRunning) && !idleOnPurpose));
             if (!broken) brokenSince = DateTime.MaxValue;
             else if (brokenSince == DateTime.MaxValue) brokenSince = p.Now;
             return broken;
         }
 
-        // 3b) the output device is held by an exclusive-mode / ASIO player (TIDAL "Exclusive Mode", foobar2000
+        // 1b) the output device is held by an exclusive-mode / ASIO player (TIDAL "Exclusive Mode", foobar2000
         // WASAPI exclusive...): re-arming is useless until it lets go, so wait, then re-arm once.
         // Returns true when it re-armed.
         bool WaitForExclusivePlayer(Poll p)
@@ -134,7 +127,7 @@ namespace FlydigiHapticsGuard
                         .FirstOrDefault();
         }
 
-        // 3) as a re-arm reason: broken for brokenPersistSec, and not judged right after a re-arm (the engine
+        // 1) as a re-arm reason: broken for brokenPersistSec, and not judged right after a re-arm (the engine
         // needs a few seconds to come back)
         internal string EngineStopped(Poll p)
         {
@@ -145,9 +138,9 @@ namespace FlydigiHapticsGuard
                                  st.OutputError.Length > 0 ? ", outErr=" + st.OutputError : "");
         }
 
-        // 4) audio is playing but the engine's capture counter is frozen.
+        // 2) audio is playing but the engine's capture counter is frozen.
         // Per-game scopes capture only the game's process (process-loopback), so the system-wide meter says
-        // nothing about what the engine should hear; rules 4 and 5 only compare levels for system capture.
+        // nothing about what the engine should hear; rules 2 and 3 only compare levels for system capture.
         internal string CaptureFrozen(Poll p)
         {
             var st = p.St;
@@ -158,7 +151,7 @@ namespace FlydigiHapticsGuard
             return frozen ? "audio is playing but the engine capture is frozen" : null;
         }
 
-        // 5) loud system audio while the engine hears silence (bound to the wrong endpoint)
+        // 3) loud system audio while the engine hears silence (bound to the wrong endpoint)
         internal string EngineDeaf(Poll p)
         {
             var st = p.St;
@@ -168,7 +161,7 @@ namespace FlydigiHapticsGuard
             return silentMismatch >= Settings.SilentMismatchKick ? "audio is playing but the engine only hears silence" : null;
         }
 
-        // 6) per-game capture still bound to a game process that has exited
+        // 4) per-game capture still bound to a game process that has exited
         internal string CaptureOrphaned(Poll p)
         {
             var st = p.St;
@@ -177,17 +170,6 @@ namespace FlydigiHapticsGuard
             else deadPidSince = DateTime.MaxValue;
             return (p.Now - deadPidSince).TotalSeconds >= Settings.BrokenPersistSec
                 ? "game exited but the engine is still bound to its process (PID " + st.CapturePid + ")" : null;
-        }
-
-        // 2) skipped when the engine already follows the new device (engine 5.0.2.4+ does). That is only
-        // provable while something plays: system capture still counting frames and hearing audio while Windows
-        // plays. Engines that stay on the old device hear silence here, so they are still re-armed.
-        internal bool EngineFollowsDevice(Poll p)
-        {
-            var st = p.St;
-            return st.Running && st.CaptureRunning && st.OutputRunning && !st.HasError && st.SystemCapture &&
-                   (p.Now - seqChangedAt).TotalSeconds < 2 &&
-                   p.SystemPeak > Settings.AudioPeakThreshold && st.EnginePeak >= Settings.EngineSilentPeak;
         }
 
         // Resets the re-arm back-off once everything has been fine for healthyResetSec.

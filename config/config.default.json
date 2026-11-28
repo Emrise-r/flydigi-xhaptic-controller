@@ -17,8 +17,6 @@
   },
   "watchdog": {
     "pollMs": 1000,
-    "reconnectDelaySec": 4,
-    "deviceChangeDelaySec": 2,
     "brokenPersistSec": 4,
     "rearmGraceSec": 10,
     "stallSec": 5,

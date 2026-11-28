@@ -13,9 +13,8 @@ namespace FlydigiHapticsGuard
         volatile bool autoEnabled, manualKick, stopping;
 
         // monitor state (reset whenever AUTO is switched on)
-        bool engineReachable = true, hidConnected, initialised;
+        bool engineReachable = true, initialised;
         string defaultDeviceId, activeScope = EngineApi.GlobalScope;
-        DateTime? pendingKickAt; string pendingReason;
         DateTime brokenSince, healthySince, nextKickAllowed, seqChangedAt, deadPidSince, lastKickAt, lastBalloon;
         DateTime? webCheckAt;
         long lastSeq; int audioSecondsWhileStalled, silentMismatch, backoffIndex, idleBounces;
@@ -48,7 +47,7 @@ namespace FlydigiHapticsGuard
         void ResetMonitor()
         {
             DateTime now = DateTime.Now;
-            initialised = false; pendingKickAt = null;
+            initialised = false;
             brokenSince = DateTime.MaxValue; deadPidSince = DateTime.MaxValue;
             healthySince = now; seqChangedAt = now; nextKickAllowed = DateTime.MinValue; lastKickAt = DateTime.MinValue;
             lastSeq = -1; audioSecondsWhileStalled = 0; silentMismatch = 0; backoffIndex = 0; idleBounces = 0;
@@ -111,11 +110,13 @@ namespace FlydigiHapticsGuard
 
         // Switches a profile for source switching / following. Its original flag is remembered in `originals`
         // (saved to sources.txt) and put back once its process has exited.
-        void SwitchProfile(XHapticsConfigs configs, Dictionary<string, bool> originals, string scope, bool enabled)
+        void SwitchProfile(XHapticsConfigs configs, Dictionary<string, SourceOverride> originals, string scope, bool enabled)
         {
             if (!configs.Has(scope)) return;
             bool have = configs.IsEnabled(scope);
-            if (!originals.ContainsKey(scope)) originals[scope] = have;
+            SourceOverride o;
+            if (!originals.TryGetValue(scope, out o)) originals[scope] = o = new SourceOverride { Original = have };
+            o.Set = enabled;
             if (have != enabled) engine.SetEnabled(configs, scope, enabled);
         }
 
