@@ -164,6 +164,7 @@ Found on earlier engines; the guard is still built around them:
 | v1.0.8 (own icon, switch follows the engine) | clean | [4/68](https://www.virustotal.com/gui/file/e60e931fdcad12901b2e623c1bdaad3bf47b25b62702bf14e5a38c122bff64a4): APEX, Elastic, MaxSecure, Trapmine (generic ML); major engines clean |
 | v1.0.9 (native haptics games) | clean | [3/70](https://www.virustotal.com/gui/file/7f2ece2aa144168140b887b1221ffd5ee667ae6df47c17ca21b66fceebabe61b): APEX, MaxSecure, Trapmine (generic ML); major engines clean |
 | v1.0.10 (engine 5.0.2.12, fewer re-arm rules) | clean (local scan) | [3/68](https://www.virustotal.com/gui/file/c2d030d2d76291119aef43d9b9b65ae8e90f1ea9588935ae23e4ce660bb40b33): APEX, Bkav, and Microsoft `Trojan:Win32/Wacatac.B!ml` (cloud ML, reported as a false positive, submission 2b75901b); other major engines clean |
+| v1.0.11 (native profiles left alone, no asleep balloon) | clean | [2/69](https://www.virustotal.com/gui/file/243ec23cd6482c03c150bbb89948edbcf369435f258abb515343f1669fb1962c): APEX, Trapmine (generic ML); major engines clean |
 
 No engine names a malware family; the hits are generic ML/heuristic verdicts typical for small unsigned
 tools that register global hotkeys and enumerate processes.

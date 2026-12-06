@@ -13,8 +13,8 @@ and lets you control X-Haptics from the controller's back buttons:
 ![Tray menu with the Audio sources submenu](docs/images/tray-menu.png)
 
 **Download:** [latest release](https://github.com/Emrise-r/flydigi-xhaptic-controller/releases/latest)
-([v1.0.10](https://github.com/Emrise-r/flydigi-xhaptic-controller/releases/tag/v1.0.10)). Get
-`HapticsGuard-v1.0.10.zip`, extract it anywhere and run `HapticsGuard.exe`.
+([v1.0.11](https://github.com/Emrise-r/flydigi-xhaptic-controller/releases/tag/v1.0.11)). Get
+`HapticsGuard-v1.0.11.zip`, extract it anywhere and run `HapticsGuard.exe`.
 
 > **Requires the Flydigi xHaptics Engine.** This tool only drives the engine's local API; it does not
 > make the controller vibrate by itself. Install the engine with Flydigi Space Station first.
@@ -64,10 +64,9 @@ To build it yourself: run `build.cmd` (uses the C# compiler that ships with Wind
 [DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 **Antivirus:** the exe is small, unsigned, registers global hotkeys and lists processes, so a few engines
-flag it with generic machine-learning verdicts (v1.0.10: local Defender scan clean,
-[VirusTotal](https://www.virustotal.com/gui/file/c2d030d2d76291119aef43d9b9b65ae8e90f1ea9588935ae23e4ce660bb40b33)
-3/68 including Microsoft's cloud ML verdict `Trojan:Win32/Wacatac.B!ml`, reported to Microsoft as a false
-positive; other major engines clean). Build it from source if you prefer.
+flag it with generic machine-learning verdicts (v1.0.11: local Defender scan clean,
+[VirusTotal](https://www.virustotal.com/gui/file/243ec23cd6482c03c150bbb89948edbcf369435f258abb515343f1669fb1962c)
+2/69: APEX, Trapmine; other major engines clean). Build it from source if you prefer.
 
 ---
 
