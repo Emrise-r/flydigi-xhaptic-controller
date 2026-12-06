@@ -13,7 +13,7 @@ namespace FlydigiHapticsGuard
 
         internal enum ControllerState { Disconnected, Connected, Asleep }
 
-        // one balloon per controller state change, once the state has lasted controllerNotifyDelaySec
+        // a balloon on connecting/disconnecting, once the state has lasted controllerNotifyDelaySec
         ControllerState? candidateState, notifiedState;
         DateTime candidateSince = DateTime.MinValue;
 
@@ -122,27 +122,23 @@ namespace FlydigiHapticsGuard
         void NotifyControllerState(ControllerState? previous, ControllerState now)
         {
             Log.Write("controller state: " + StateName(previous) + " -> " + StateName(now));
-            bool rearmedRecently = (DateTime.Now - lastKickAt).TotalSeconds < 15;   // the re-arm balloon already says so
-            string msg = ControllerStateMessage(previous, now, rearmedRecently);
+            string msg = ControllerStateMessage(previous, now);
             if (msg != null) Notify(msg, true);
         }
 
-        // null = nothing worth a balloon (start-up while connected, waking up, right after a re-arm)
-        internal static string ControllerStateMessage(ControllerState? previous, ControllerState now, bool rearmedRecently)
+        // Only connecting and disconnecting get a balloon. Falling asleep / waking up is handled by the
+        // engine (it closes the grip gate and reopens it on the next button press) and shown in the
+        // tray menu only, so those changes return null.
+        internal static string ControllerStateMessage(ControllerState? previous, ControllerState now)
         {
-            bool wasDisconnected = previous == ControllerState.Disconnected;
             switch (now)
             {
                 case ControllerState.Disconnected:
                     return previous == null ? "Controller not connected. Turn it on (Home) or put it on the cable/dock."
                                             : "Controller disconnected (turned off, out of range, or taken off the cable/dock). Press Home to reconnect.";
                 case ControllerState.Connected:
-                    return wasDisconnected ? "Controller connected." : null;
                 case ControllerState.Asleep:
-                    if (wasDisconnected) return "Controller connected. Press any controller button to wake haptics.";
-                    if (previous == ControllerState.Connected && !rearmedRecently)
-                        return "Haptics asleep (no controller input). Press any controller button to wake them.";
-                    return null;
+                    return previous == ControllerState.Disconnected ? "Controller connected." : null;
             }
             return null;
         }

@@ -117,6 +117,18 @@ namespace FlydigiHapticsGuard
             return found;
         }
 
+        // Is this profile a native haptics game's? Flydigi can move a game there at any time (Zenless Zone Zero
+        // on 2026-12-02), so it is checked against the current game list whenever the guard would touch a profile.
+        bool IsNativeScope(string scope)
+        {
+            return IsNative(LoadGames(false), scope);
+        }
+
+        internal static bool IsNative(List<XHapticsGame> games, string scope)
+        {
+            return games != null && scope != null && games.Any(g => g.Id == scope && g.NativeOnly);
+        }
+
         internal static string NativeGame(List<XHapticsGame> games, HashSet<string> runningProcesses)
         {
             if (games == null) return null;

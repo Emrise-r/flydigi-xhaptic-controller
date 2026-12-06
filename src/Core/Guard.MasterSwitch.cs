@@ -105,7 +105,7 @@ namespace FlydigiHapticsGuard
                 if (!targets.Contains(EngineApi.GlobalScope)) targets.Add(EngineApi.GlobalScope);
                 var disabled = new List<string>();
                 foreach (var s in targets)
-                    if (configs.IsEnabled(s)) { engine.SetEnabled(configs, s, false); disabled.Add(s); }
+                    if (configs.IsEnabled(s) && !IsNativeScope(s)) { engine.SetEnabled(configs, s, false); disabled.Add(s); }
                 AutoFlag.Save(false, disabled);
                 Log.Write("X-Haptics turned OFF (scopes: " + (disabled.Count > 0 ? string.Join(",", disabled) : "already off") + ")");
                 LastAction = "X-Haptics off";
@@ -117,7 +117,7 @@ namespace FlydigiHapticsGuard
                 if (scopes.Count == 0) scopes.Add(EngineApi.GlobalScope);
                 var enabled = new List<string>();
                 foreach (var s in scopes)
-                    if (configs.Has(s) && !configs.IsEnabled(s)) { engine.SetEnabled(configs, s, true); enabled.Add(s); }
+                    if (configs.Has(s) && !configs.IsEnabled(s) && !IsNativeScope(s)) { engine.SetEnabled(configs, s, true); enabled.Add(s); }
                 AutoFlag.Save(true, null);
                 // enabling starts a fresh pipeline; if it was already on, re-arm it instead
                 if (enabled.Count == 0) Kick("switch on", true, false);

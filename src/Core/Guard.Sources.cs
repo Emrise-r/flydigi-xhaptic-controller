@@ -144,6 +144,7 @@ namespace FlydigiHapticsGuard
             public string Process, Path, Label, GameId;   // GameId == null: not registered in X-Haptics yet
             public bool Included;                         // registered and not excluded = part of the cycle
             public string ParentLabel;                    // set when this runs inside another listed app (BH3 -> ZFGameBrowser)
+            public bool Native;                           // a native haptics game: the game drives the controller, not a source
         }
 
         // Called on the UI thread when the menu opens: processes with an audio session plus running
@@ -171,8 +172,17 @@ namespace FlydigiHapticsGuard
                 e.GameId = g.Id; e.Label = g.Name;
             }
 
+            var games = LoadGames(false);
+            if (games != null)
+                foreach (var g in games.Where(g => g.NativeOnly))
+                    foreach (var name in g.ProcessNames)
+                    {
+                        SourceEntry e;
+                        if (byName.TryGetValue(name, out e)) { e.Native = true; e.GameId = g.Id; e.Label = g.Name ?? e.Label; }
+                    }
+
             var list = new List<SourceEntry>(byName.Values);
-            foreach (var e in list) e.Included = e.GameId != null && !Settings.IsExcluded(e.Process);
+            foreach (var e in list) e.Included = e.GameId != null && !e.Native && !Settings.IsExcluded(e.Process);
 
             // nest child processes under the listed app that runs them
             var parents = ProcessTree.ParentMap();
@@ -320,7 +330,7 @@ namespace FlydigiHapticsGuard
             var kept = new List<string>();
             foreach (var kv in originals)
             {
-                if (!configs.Has(kv.Key)) continue;
+                if (!configs.Has(kv.Key) || IsNativeScope(kv.Key)) continue;   // now a native haptics game: not ours
                 bool current = configs.IsEnabled(kv.Key);
                 bool? restore = kv.Value.RestoreTo(current);
                 if (restore.HasValue) engine.SetEnabled(configs, kv.Key, restore.Value);

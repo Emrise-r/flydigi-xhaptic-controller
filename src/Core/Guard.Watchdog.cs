@@ -97,6 +97,7 @@ namespace FlydigiHapticsGuard
                 }
                 string scope = st.Scope;
                 if (string.IsNullOrEmpty(scope)) scope = activeScope;
+                if (IsNativeScope(scope)) scope = EngineApi.GlobalScope;   // never toggle a native haptics game's profile
 
                 var configs = engine.Configs();
                 if (!configs.IsEnabled(scope) && scope != EngineApi.GlobalScope && configs.Has(EngineApi.GlobalScope))

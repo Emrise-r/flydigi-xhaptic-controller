@@ -101,6 +101,10 @@ namespace FlydigiHapticsGuard.Tests
             Assert.Null(Guard.NativeGame(null, running), "no game list");
             running.Add("PBZ");
             Assert.SequenceEqual(new[] { "3263" }, Guard.MatchGames(games, running, false).Select(m => m.Id), "not an audio source");
+            Assert.True(Guard.IsNative(games, "3309"), "native profile: never switched");
+            Assert.False(Guard.IsNative(games, "3263"), "X-Haptics profile");
+            Assert.False(Guard.IsNative(games, "global"), "global");
+            Assert.False(Guard.IsNative(null, "3309"), "no game list");
 
             var g = NewGuard();
             var st = Healthy(); st.SessionState = "Idle"; st.CaptureRunning = false; st.OutputRunning = false;

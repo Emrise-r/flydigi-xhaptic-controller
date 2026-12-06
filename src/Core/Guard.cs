@@ -112,7 +112,7 @@ namespace FlydigiHapticsGuard
         // (saved to sources.txt) and put back once its process has exited.
         void SwitchProfile(XHapticsConfigs configs, Dictionary<string, SourceOverride> originals, string scope, bool enabled)
         {
-            if (!configs.Has(scope)) return;
+            if (!configs.Has(scope) || IsNativeScope(scope)) return;   // the game drives the controller itself
             bool have = configs.IsEnabled(scope);
             SourceOverride o;
             if (!originals.TryGetValue(scope, out o)) originals[scope] = o = new SourceOverride { Original = have };

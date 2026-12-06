@@ -59,7 +59,12 @@ The same goes for games that drive the controller's haptics themselves (native s
 Blade Zero*): the engine's game list marks them native-only and the engine stays Idle while one runs, so
 the guard does not re-arm then, even when the engine reports `target controller realtime mode configuration
 failed` (the game owns the controller's realtime output). Such games are not audio sources either: *Next
-source* skips them and never switches their profile. Re-arms that the engine undoes straight away are retried at most
+source* skips them and never switches their profile. Flydigi can move a game there at any time (Zenless
+Zone Zero became native-only on 2026-12-02, after the game shipped `FlydigiHaptics.dll`), so the guard
+checks the current game list whenever it would touch a profile: re-arms fall back to global, restoring
+source overrides and the master switch leave a native profile alone, and *Audio sources* shows such a game
+greyed out as "native haptics" (the engine refuses to register its exe as a custom app:
+`process-path.duplicate`). Re-arms that the engine undoes straight away are retried at most
 `maxIdleBounces` times.
 
 Audio-level checks and child-process scanning are skipped while the controller is not connected or its
@@ -149,16 +154,18 @@ The switch-source hotkey and the master switch cancel following.
 
 ## Controller state
 
-The tray menu shows `connected` / `not connected` / `haptics asleep`, and one balloon is shown per state
-change once the state has lasted `controllerNotifyDelaySec`:
+The tray menu shows `connected` / `not connected` / `haptics asleep`. The engine closes the controller's
+haptics (grip gate) after a while without controller input and opens them again on the next button press,
+so falling asleep and waking up do not get a balloon — the engine handles them and the tray menu shows
+them only. A balloon is shown when the controller connects or disconnects, once the state has lasted
+`controllerNotifyDelaySec`:
 
 | Change | Balloon |
 |---|---|
 | start, not connected | Controller not connected. Turn it on (Home) or put it on the cable/dock. |
 | → disconnected | Controller disconnected (turned off, out of range, or taken off the cable/dock). Press Home to reconnect. |
-| disconnected → connected | Controller connected. (+ "press any controller button to wake haptics" when it comes back asleep) |
-| connected → asleep | Haptics asleep… (not right after a re-arm) |
-| asleep → awake, or already connected at start | none |
+| disconnected → connected or asleep | Controller connected. |
+| connected → asleep, asleep → awake, or already connected at start | none |
 | battery ≤ `lowBatteryPercent` | Controller battery low (once, until it goes back above +5 %) |
 
 ## Files and locations

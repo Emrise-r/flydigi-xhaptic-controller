@@ -87,9 +87,9 @@ namespace FlydigiHapticsGuard.Tests
 
     static class ControllerStateTests
     {
-        static string Message(State? previous, State now, bool rearmedRecently = false)
+        static string Message(State? previous, State now)
         {
-            return Guard.ControllerStateMessage(previous, now, rearmedRecently);
+            return Guard.ControllerStateMessage(previous, now);
         }
 
         [Test]
@@ -104,7 +104,7 @@ namespace FlydigiHapticsGuard.Tests
         static void Reconnecting_gets_a_balloon()
         {
             Assert.Equal("Controller connected.", Message(State.Disconnected, State.Connected));
-            Assert.Contains("Press any controller button", Message(State.Disconnected, State.Asleep));
+            Assert.Equal("Controller connected.", Message(State.Disconnected, State.Asleep));
         }
 
         [Test]
@@ -112,14 +112,8 @@ namespace FlydigiHapticsGuard.Tests
         {
             Assert.Null(Message(null, State.Connected), "connected at start");
             Assert.Null(Message(State.Asleep, State.Connected), "woke up");
+            Assert.Null(Message(State.Connected, State.Asleep), "fell asleep");
             Assert.Null(Message(null, State.Asleep), "asleep at start");
-        }
-
-        [Test]
-        static void Falling_asleep_is_reported_unless_a_rearm_just_said_so()
-        {
-            Assert.Contains("Haptics asleep", Message(State.Connected, State.Asleep));
-            Assert.Null(Message(State.Connected, State.Asleep, true), "right after a re-arm");
         }
 
         [Test]

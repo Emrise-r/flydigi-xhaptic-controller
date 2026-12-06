@@ -67,9 +67,9 @@ Wait about 10 s per step (state must last `controllerNotifyDelaySec`, plus the e
 | 5.2 | Turn the controller off | *Controller disconnected (… taken off the cable/dock). Press Home to reconnect.* | `connected -> disconnected` |
 | 5.3 | Put it on the dock / cable while off | may come up by itself after ~4 s → *Controller connected…* | `disconnected -> asleep` or `-> connected` |
 | 5.4 | Take it off the dock while on | *Controller disconnected…* (the engine needs ~9 s to notice) | `-> disconnected` |
-| 5.5 | Press Home | *Controller connected. Press any controller button to wake haptics.* | `disconnected -> asleep`; no re-arm (the engine restarts by itself) |
+| 5.5 | Press Home | *Controller connected.* | `disconnected -> asleep`; no re-arm (the engine restarts by itself) |
 | 5.6 | Press a button | none | `asleep -> connected` |
-| 5.7 | Leave it untouched past the auto-sleep time | *Haptics asleep…* | `connected -> asleep` |
+| 5.7 | Leave it untouched past the auto-sleep time | none (the tray menu shows "haptics asleep") | `connected -> asleep` |
 | 5.8 | Start the PC/guard with the controller off | *Controller not connected. Turn it on (Home)…* | `start -> disconnected` |
 
 ## 6. Configuration and files
@@ -131,6 +131,9 @@ Measured with the guard closed:
   exclusive-mode player (`0x88890004`, stays Idle) or after the Space Station page let go of the controller
   (stays Idle with `session.lastError.code = xhaptics.session.owner-conflict`, now an object, until a
   re-arm or a controller reconnect). It restores the controller's motor mapping (`0x53`) whenever it stops.
+- 2026-12-02: Zenless Zone Zero shipped `FlydigiHaptics.dll` and Flydigi's catalog switched it (`3263`)
+  from `realtime-audio` to `native` while the game ran; the engine stopped audio haptics for it. Registering
+  its exe again as a custom app fails with `process-path.duplicate` (`duplicateOfGameId: 3263`).
 
 PID reuse: Windows keeps a process's parent PID after the parent exits and later gives that PID to a new
 process. Chrome, started at sign-in by a launcher that had exited, showed up as a "child" of BH3 and the

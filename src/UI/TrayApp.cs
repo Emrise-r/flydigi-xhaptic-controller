@@ -169,9 +169,10 @@ namespace FlydigiHapticsGuard
                 var entry = e;
                 string text = (entry.ParentLabel != null ? "      ↳ " : "") + entry.Label + "  [" + entry.Process + ".exe]" +
                               (entry.ParentLabel != null ? "  (in " + entry.ParentLabel + ")" : "") +
-                              (entry.GameId == null ? "  - not registered" : "");
+                              (entry.Native ? "  - native haptics (the game drives the controller)" :
+                               entry.GameId == null ? "  - not registered" : "");
                 var item = new ToolStripMenuItem(text) { Checked = entry.Included };
-                if (entry.GameId == null && string.IsNullOrEmpty(entry.Path)) item.Enabled = false;
+                if (entry.Native || (entry.GameId == null && string.IsNullOrEmpty(entry.Path))) item.Enabled = false;
                 item.Click += delegate { guard.RequestSourceInclude(entry, !entry.Included); };
                 parent.DropDownItems.Add(item);
             }
