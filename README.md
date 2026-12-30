@@ -1,5 +1,16 @@
 # X-Haptics Guard
 
+> [!IMPORTANT]
+> **This tool does not work with xHaptics Engine 5.1 or newer** (late December 2026, when Flydigi Space
+> Station became a desktop app). Flydigi replaced the engine and its local API, so the guard cannot connect to it.
+>
+> **On engine 5.1 you most likely do not need the guard.** Tested on 5.1.0.13, the engine now does the main
+> jobs by itself: it recovers after an app used the speakers in exclusive mode and after Space Station held the
+> controller, vibrates with any app's audio without registering it, and follows the running game. Not covered:
+> the guard's hotkeys, and vibration from other apps while a native haptics game stays open in the background.
+>
+> Exit the guard and turn off *Start with Windows* after updating. It remains usable with engine **5.0.x**.
+
 A small Windows tray tool for the **Flydigi APEX 6 Pro** (and other controllers driven by the Flydigi
 *xHaptics Engine*). It fixes the "X-Haptics stopped vibrating, go to the web page and toggle it" problem
 and lets you control X-Haptics from the controller's back buttons:
@@ -22,8 +33,8 @@ and lets you control X-Haptics from the controller's back buttons:
 > **Tested on:** Flydigi APEX 6 Pro *Phantom Blade Zero* edition, xHaptics Engine 5.0.2.4, 5.0.2.6, 5.0.2.8 and 5.0.2.12, Windows 11.
 > Other Flydigi controllers that use the same engine may work but are untested.
 >
-> **Engine version:** v1.0.6 and later are made for xHaptics Engine **5.0.2.4 or newer** (the engine changed
-> how X-Haptics is switched on and off). With an older engine use
+> **Engine version:** v1.0.6 and later are made for xHaptics Engine **5.0.2.4 up to the last 5.0.x** (5.0.2.4
+> changed how X-Haptics is switched on and off). With an older engine use
 > [v1.0.5](https://github.com/Emrise-r/flydigi-xhaptic-controller/releases/tag/v1.0.5). Engine 5.0.2.4 also
 > forgot the apps added as audio sources: tick them again in *Audio sources*.
 
